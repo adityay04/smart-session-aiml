@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+opencv-python
+mediapipe
+numpy
+pydantic
+python-multipart
+websockets
+pydantic-settings  

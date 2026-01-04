@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Teacher Dashboard - SmartSession</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .status-card {
+            flex: 1;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .status-card h3 {
+            color: #7f8c8d;
+            margin-bottom: 10px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .status-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .status-focused .status-value {
+            color: #27ae60;
+        }
+
+        .status-confused .status-value {
+            color: #f39c12;
+        }
+
+        .status-alert .status-value {
+            color: #e74c3c;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-card h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        #timelineChart {
+            height: 200px;
+            width: 100%;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .metric {
+            text-align: center;
+        }
+
+        .metric-label {
+            color: #7f8c8d;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .recent-alerts {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .recent-alerts h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .alert-list {
+            list-style: none;
+        }
+
+        .alert-item {
+            padding: 10px;
+            border-left: 4px solid #e74c3c;
+            margin-bottom: 10px;
+            background: #fff5f5;
+        }
+
+        .alert-time {
+            color: #7f8c8d;
+            font-size: 12px;
+        }
+
+        .alert-message {
+            color: #c0392b;
+        }
+
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            background: #e74c3c;
+            color: white;
+        }
+
+        .connection-status.connected {
+            background: #27ae60;
+        }
+
+        .controls {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .session-select {
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            width: 200px;
+        }
+
+        .connect-btn {
+            padding: 10px 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .connect-btn:hover {
+            background: #2980b9;
+        }
+
+        .face-preview {
+            width: 100px;
+            height: 100px;
+            border-radius: 10px;
+            background: #ecf0f1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Teacher Dashboard</h1>
+            <p>Monitor student engagement in real-time</p>
+        </header>
+
+        <div class="controls">
+            <input type="text" id="sessionId" placeholder="Enter Session ID" value="teststudent" class="session-select">
+            <button onclick="connectToSession()" class="connect-btn" id="connectBtn">Connect to Session</button>
+            <button onclick="disconnectFromSession()" class="connect-btn" id="disconnectBtn"
+                style="background: #e74c3c; display: none;">Disconnect</button>
+            <div id="connectionStatus" class="connection-status">Disconnected</div>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-card status-focused" id="statusCard">
+                <h3>Current Status</h3>
+                <div class="status-value" id="currentStatus">Disconnected</div>
+            </div>
+            <div class="status-card">
+                <h3>Gaze Direction</h3>
+                <div class="status-value" id="gazeDirection">-</div>
+            </div>
+            <div class="status-card">
+                <h3>Confusion Level</h3>
+                <div class="status-value" id="confusionLevel">-</div>
+            </div>
+            <div class="status-card">
+                <h3>Face Detection</h3>
+                <div class="status-value" id="faceDetection">-</div>
+            </div>
+        </div>
+
+        <div class="charts-container">
+            <div class="chart-card">
+                <h3>Engagement Timeline</h3>
+                <div id="timelineChart"></div>
+            </div>
+            <div class="chart-card">
+                <h3>Current Metrics</h3>
+                <div class="metrics-grid">
+                    <div class="metric">
+                        <div class="metric-label">Session Duration</div>
+                        <div class="metric-value" id="sessionDuration">0:00</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Total Frames</div>
+                        <div class="metric-value" id="totalFrames">0</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Avg. Confusion</div>
+                        <div class="metric-value" id="avgConfusion">0.00</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Focus Rate</div>
+                        <div class="metric-value" id="focusRate">0%</div>
+                    </div>
+                </div>
+                <div style="margin-top: 20px; text-align: center;">
+                    <div class="face-preview" id="facePreview">
+                        No Face Data
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="recent-alerts">
+            <h3>Recent Alerts</h3>
+            <ul class="alert-list" id="alertList">
+                <li class="alert-item">
+                    <div class="alert-time">No alerts yet</div>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        let ws = null;
+        let sessionStartTime = null;
+        let timelineData = [];
+        let totalFrames = 0;
+        let confusionSum = 0;
+        let focusCount = 0;
+        let alerts = [];
+        let lastStatus = '';
+
+        const statusColors = {
+            'FOCUSED': '#27ae60',
+            'CONFUSED': '#f39c12',
+            'NEUTRAL': '#3498db',
+            'EXCITED': '#9b59b6',
+            'PROCTOR_ALERT': '#e74c3c',
+            'UNKNOWN': '#7f8c8d'
+        };
+
+        function connectToSession() {
+            const sessionId = document.getElementById('sessionId').value.trim();
+            if (!sessionId) {
+                alert('Please enter a session ID');
+                return;
+            }
+
+            if (ws) {
+                ws.close();
+            }
+
+            const wsUrl = `ws://${window.location.hostname}:8000/ws/teacher/${sessionId}`;
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                updateConnectionStatus(true);
+                sessionStartTime = new Date();
+                resetMetrics();
+                addAlert('Connected to session: ' + sessionId, 'info');
+
+                document.getElementById('connectBtn').style.display = 'none';
+                document.getElementById('disconnectBtn').style.display = 'inline-block';
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+
+                if (data.type === 'history') {
+                    handleHistoryData(data.data);
+                } else {
+                    handleRealtimeData(data);
+                }
+            };
+
+            ws.onclose = () => {
+                updateConnectionStatus(false);
+                addAlert('Disconnected from session', 'warning');
+
+                document.getElementById('connectBtn').style.display = 'inline-block';
+                document.getElementById('disconnectBtn').style.display = 'none';
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                addAlert('Connection error', 'error');
+            };
+        }
+
+        function disconnectFromSession() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+            updateConnectionStatus(false);
+            addAlert('Disconnected from session', 'info');
+
+            document.getElementById('connectBtn').style.display = 'inline-block';
+            document.getElementById('disconnectBtn').style.display = 'none';
+
+            resetDisplay();
+        }
+
+        function resetDisplay() {
+            document.getElementById('currentStatus').textContent = 'Disconnected';
+            document.getElementById('gazeDirection').textContent = '-';
+            document.getElementById('confusionLevel').textContent = '-';
+            document.getElementById('faceDetection').textContent = '-';
+            document.getElementById('sessionDuration').textContent = '0:00';
+            document.getElementById('totalFrames').textContent = '0';
+            document.getElementById('avgConfusion').textContent = '0.00';
+            document.getElementById('focusRate').textContent = '0%';
+
+            const statusCard = document.getElementById('statusCard');
+            statusCard.style.borderLeftColor = '';
+
+            const facePreview = document.getElementById('facePreview');
+            facePreview.textContent = 'No Face Data';
+            facePreview.style.background = '#ecf0f1';
+            facePreview.style.color = '#7f8c8d';
+
+            timelineData = [];
+            updateTimelineChart();
+        }
+
+        function updateConnectionStatus(connected) {
+            const statusEl = document.getElementById('connectionStatus');
+            statusEl.textContent = connected ? 'Connected' : 'Disconnected';
+            statusEl.className = 'connection-status ' + (connected ? 'connected' : '');
+        }
+
+        function resetMetrics() {
+            timelineData = [];
+            totalFrames = 0;
+            confusionSum = 0;
+            focusCount = 0;
+            alerts = [];
+            updateAlertList();
+            updateTimelineChart();
+        }
+
+        function handleHistoryData(history) {
+            history.forEach(item => {
+                if (item.analysis) {
+                    processAnalysisData(item.analysis, item.timestamp);
+                }
+            });
+        }
+
+        function handleRealtimeData(data) {
+            processAnalysisData(data, data.timestamp);
+        }
+
+        function processAnalysisData(analysis, timestamp) {
+            totalFrames++;
+
+            const status = analysis.state;
+            const gaze = analysis.gaze_direction || 'CENTER';
+            const confusion = analysis.confusion_score || 0;
+            const faces = analysis.faces_detected || 0;
+
+            confusionSum += confusion;
+
+            timelineData.push({
+                time: new Date(timestamp * 1000),
+                status: status,
+                confusion: confusion
+            });
+
+            if (timelineData.length > 50) {
+                timelineData = timelineData.slice(-50);
+            }
+
+            if (status === 'FOCUSED') {
+                focusCount++;
+            }
+
+            updateDisplay(status, gaze, confusion, faces);
+            updateTimelineChart();
+            updateMetrics();
+
+            if (status === 'PROCTOR_ALERT' && status !== lastStatus) {
+                const reason = analysis.reason || 'Proctor Alert';
+                addAlert(reason, 'alert');
+            } else if (status === 'CONFUSED' && status !== lastStatus) {
+                addAlert('Student appears confused', 'warning');
+            }
+
+            lastStatus = status;
+        }
+
+        function updateDisplay(status, gaze, confusion, faces) {
+            const statusCard = document.getElementById('statusCard');
+            const statusEl = document.getElementById('currentStatus');
+            const gazeEl = document.getElementById('gazeDirection');
+            const confusionEl = document.getElementById('confusionLevel');
+            const faceEl = document.getElementById('faceDetection');
+            const facePreview = document.getElementById('facePreview');
+
+            statusEl.textContent = status.replace('_', ' ');
+            gazeEl.textContent = gaze;
+            confusionEl.textContent = confusion.toFixed(2);
+            faceEl.textContent = faces > 0 ? '✅ Detected' : '❌ Not Found';
+
+            const statusColor = statusColors[status] || '#7f8c8d';
+            statusCard.style.borderLeftColor = statusColor;
+
+            if (faces > 0) {
+                facePreview.textContent = '👤 Face OK';
+                facePreview.style.background = '#d5f4e6';
+                facePreview.style.color = '#27ae60';
+            } else {
+                facePreview.textContent = '❌ No Face';
+                facePreview.style.background = '#fadbd8';
+                facePreview.style.color = '#e74c3c';
+            }
+        }
+
+        function updateTimelineChart() {
+            const chartEl = document.getElementById('timelineChart');
+            chartEl.innerHTML = '';
+
+            if (timelineData.length === 0) return;
+
+            const width = chartEl.clientWidth;
+            const height = 180;
+            const padding = 20;
+            const chartWidth = width - padding * 2;
+            const chartHeight = height - padding * 2;
+
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('width', width);
+            svg.setAttribute('height', height);
+
+            const times = timelineData.map(d => d.time);
+            const confusions = timelineData.map(d => d.confusion);
+
+            const minTime = Math.min(...times.map(t => t.getTime()));
+            const maxTime = Math.max(...times.map(t => t.getTime()));
+            const timeRange = maxTime - minTime || 1;
+
+            const minConfusion = Math.min(...confusions);
+            const maxConfusion = Math.max(...confusions);
+            const confusionRange = maxConfusion - minConfusion || 1;
+
+            const points = [];
+            timelineData.forEach((data, i) => {
+                const x = padding + (chartWidth * (data.time.getTime() - minTime) / timeRange);
+                const y = padding + chartHeight - (chartHeight * (data.confusion - minConfusion) / confusionRange);
+                points.push(`${x},${y}`);
+
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', x);
+                circle.setAttribute('cy', y);
+                circle.setAttribute('r', 3);
+                circle.setAttribute('fill', statusColors[data.status] || '#7f8c8d');
+                circle.setAttribute('stroke', 'white');
+                circle.setAttribute('stroke-width', '1');
+                svg.appendChild(circle);
+            });
+
+            if (points.length > 1) {
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+                line.setAttribute('points', points.join(' '));
+                line.setAttribute('fill', 'none');
+                line.setAttribute('stroke', '#3498db');
+                line.setAttribute('stroke-width', '2');
+                svg.appendChild(line);
+            }
+
+            chartEl.appendChild(svg);
+        }
+
+        function updateMetrics() {
+            const durationEl = document.getElementById('sessionDuration');
+            const framesEl = document.getElementById('totalFrames');
+            const avgConfusionEl = document.getElementById('avgConfusion');
+            const focusRateEl = document.getElementById('focusRate');
+
+            if (sessionStartTime) {
+                const duration = Math.floor((new Date() - sessionStartTime) / 1000);
+                const minutes = Math.floor(duration / 60);
+                const seconds = duration % 60;
+                durationEl.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }
+
+            framesEl.textContent = totalFrames;
+
+            const avgConfusion = totalFrames > 0 ? (confusionSum / totalFrames) : 0;
+            avgConfusionEl.textContent = avgConfusion.toFixed(2);
+
+            const focusRate = totalFrames > 0 ? (focusCount / totalFrames * 100) : 0;
+            focusRateEl.textContent = `${focusRate.toFixed(1)}%`;
+        }
+
+        function addAlert(message, type) {
+            const time = new Date().toLocaleTimeString();
+            alerts.unshift({ time, message, type });
+
+            if (alerts.length > 5) {
+                alerts = alerts.slice(0, 5);
+            }
+
+            updateAlertList();
+        }
+
+        async function loadSessionStats(sessionId) {
+            try {
+                const response = await fetch(`/stats/session/${sessionId}`);
+                const stats = await response.json();
+
+                if (stats.total_frames > 0) {
+                    document.getElementById('focusRate').textContent =
+                        `${stats.focus_percentage.toFixed(1)}%`;
+                    document.getElementById('avgConfusion').textContent =
+                        stats.avg_confusion ? stats.avg_confusion.toFixed(2) : '0.00';
+                }
+
+                document.getElementById('totalFrames').textContent = stats.total_frames || '0';
+
+            } catch (error) {
+                console.error('Failed to load session stats:', error);
+            }
+        }
+
+        function updateAlertList() {
+            const alertList = document.getElementById('alertList');
+            alertList.innerHTML = '';
+
+            if (alerts.length === 0) {
+                const li = document.createElement('li');
+                li.className = 'alert-item';
+                li.innerHTML = '<div class="alert-time">No alerts yet</div>';
+                alertList.appendChild(li);
+                return;
+            }
+
+            alerts.forEach(alert => {
+                const li = document.createElement('li');
+                li.className = 'alert-item';
+
+                let borderColor = '#e74c3c';
+                let bgColor = '#fff5f5';
+
+                if (alert.type === 'warning') {
+                    borderColor = '#f39c12';
+                    bgColor = '#fff8e1';
+                } else if (alert.type === 'info') {
+                    borderColor = '#3498db';
+                    bgColor = '#e3f2fd';
+                }
+
+                li.style.borderLeftColor = borderColor;
+                li.style.background = bgColor;
+
+                li.innerHTML = `
+                    <div class="alert-time">${alert.time}</div>
+                    <div class="alert-message">${alert.message}</div>
+                `;
+
+                alertList.appendChild(li);
+            });
+        }
+
+        window.addEventListener('resize', updateTimelineChart);
+
+        updateTimelineChart();
+    </script>
+</body>
+
+</html>

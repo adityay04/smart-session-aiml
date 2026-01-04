@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Portal - SmartSession</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #bdc3c7;
+            font-size: 14px;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .video-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .video-container {
+            position: relative;
+        }
+        
+        .video-feed {
+            width: 100%;
+            border-radius: 10px;
+            background: #000;
+        }
+        
+        .status-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        
+        .status-dot.focused { background: #27ae60; }
+        .status-dot.confused { background: #f39c12; }
+        .status-dot.neutral { background: #3498db; }
+        .status-dot.excited { background: #9b59b6; }
+        .status-dot.alert { background: #e74c3c; }
+        
+        .metrics-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        
+        .metric-item {
+            margin-bottom: 15px;
+        }
+        
+        .metric-label {
+            color: #7f8c8d;
+            font-size: 12px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .metric-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .control-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .start-btn {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .start-btn:hover {
+            background: #219955;
+        }
+        
+        .stop-btn {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .stop-btn:hover {
+            background: #c0392b;
+        }
+        
+        .tips {
+            background: #fff8e1;
+            border-left: 4px solid #f39c12;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        
+        .tips h3 {
+            color: #f39c12;
+            margin-bottom: 10px;
+        }
+        
+        .tips ul {
+            padding-left: 20px;
+            color: #7d6608;
+        }
+        
+        .tips li {
+            margin-bottom: 5px;
+        }
+        
+        .connection-status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .connection-status.connected {
+            background: #27ae60;
+        }
+        
+        .session-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        #confusionGauge {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto;
+        }
+        
+        .gauge-label {
+            text-align: center;
+            margin-top: 10px;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 Student Portal</h1>
+            <div class="subtitle">Real-time engagement monitoring for better learning</div>
+        </div>
+        
+        <div class="content">
+            <div class="session-info">
+                <div>
+                    <h2>Session: <span id="sessionIdDisplay">student_123</span></h2>
+                    <div id="connectionStatus" class="connection-status">Disconnected</div>
+                </div>
+                <div>
+                    <div class="metric-label">Session Time</div>
+                    <div class="metric-value" id="sessionTime">0:00</div>
+                </div>
+            </div>
+            
+            <div class="video-section">
+                <div class="video-container">
+                    <video id="videoFeed" class="video-feed" width="400" height="300" autoplay></video>
+                    <div class="status-overlay">
+                        <div id="statusDot" class="status-dot"></div>
+                        <span id="statusText">Ready to start</span>
+                    </div>
+                </div>
+                
+                <div class="metrics-panel">
+                    <h3>Your Engagement Metrics</h3>
+                    
+                    <div class="metric-item">
+                        <div class="metric-label">Confusion Level</div>
+                        <canvas id="confusionGauge"></canvas>
+                        <div class="gauge-label" id="confusionText">Low</div>
+                    </div>
+                    
+                    <div class="metric-item">
+                        <div class="metric-label">Gaze Direction</div>
+                        <div class="metric-value" id="gazeDirection">Center</div>
+                        <div class="progress-bar">
+                            <div id="gazeBar" class="progress-fill" style="width: 50%; background: #3498db;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-item">
+                        <div class="metric-label">Face Detection</div>
+                        <div class="metric-value" id="faceDetection">Not Detected</div>
+                        <div class="progress-bar">
+                            <div id="faceBar" class="progress-fill" style="width: 0%; background: #e74c3c;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-item">
+                        <div class="metric-label">Session Stats</div>
+                        <div class="metric-value" id="frameCount">0 frames analyzed</div>
+                        <div class="metric-value" id="focusPercentage">0% focused</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <button class="control-btn start-btn" onclick="startSession()">▶ Start Session</button>
+                <button class="control-btn stop-btn" onclick="stopSession()">⏹ Stop Session</button>
+            </div>
+            
+            <div class="tips">
+                <h3>Tips for Best Results:</h3>
+                <ul>
+                    <li>Ensure good lighting on your face</li>
+                    <li>Keep your face centered in the frame</li>
+                    <li>Stay within 1-2 feet of the camera</li>
+                    <li>Remove glasses if they cause glare</li>
+                    <li>Make sure only one person is in frame</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let videoStream = null;
+        let sessionActive = false;
+        let sessionStartTime = null;
+        let frameCount = 0;
+        let focusCount = 0;
+        let confusionChart = null;
+        let sessionId = 'student_' + Math.random().toString(36).substr(2, 9);
+        
+        document.getElementById('sessionIdDisplay').textContent = sessionId;
+        
+        async function startSession() {
+            if (sessionActive) return;
+            
+            try {
+                videoStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'user'
+                    } 
+                });
+                
+                const video = document.getElementById('videoFeed');
+                video.srcObject = videoStream;
+                
+                ws = new WebSocket(`ws://${window.location.hostname}:8000/ws/student/${sessionId}`);
+                
+                ws.onopen = () => {
+                    sessionActive = true;
+                    sessionStartTime = new Date();
+                    frameCount = 0;
+                    focusCount = 0;
+                    updateConnectionStatus(true);
+                    updateStatus('FOCUSED', 'Starting session...');
+                    updateSessionTimer();
+                    sendFrame();
+                };
+                
+                ws.onmessage = (event) => {
+                    const data = JSON.parse(event.data);
+                    handleAnalysis(data);
+                };
+                
+                ws.onclose = () => {
+                    sessionActive = false;
+                    updateConnectionStatus(false);
+                    updateStatus('UNKNOWN', 'Session ended');
+                };
+                
+                ws.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                    updateStatus('UNKNOWN', 'Connection error');
+                };
+                
+            } catch (error) {
+                console.error('Camera access error:', error);
+                alert('Unable to access camera. Please check permissions.');
+            }
+        }
+        
+        function stopSession() {
+            if (ws) {
+                ws.close();
+            }
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+            sessionActive = false;
+            updateConnectionStatus(false);
+            updateStatus('UNKNOWN', 'Session stopped');
+        }
+        
+        function sendFrame() {
+            if (!sessionActive || !ws || ws.readyState !== WebSocket.OPEN) return;
+            
+            const video = document.getElementById('videoFeed');
+            const canvas = document.createElement('canvas');
+            canvas.width = 320;
+            canvas.height = 240;
+            const ctx = canvas.getContext('2d');
+            
+            try {
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const imageData = canvas.toDataURL('image/jpeg', 0.7).split(',')[1];
+                
+                ws.send(JSON.stringify({
+                    frame_id: frameCount + 1,
+                    timestamp: Date.now() / 1000,
+                    image: imageData
+                }));
+                
+                frameCount++;
+                
+            } catch (error) {
+                console.error('Frame capture error:', error);
+            }
+            
+            setTimeout(sendFrame, 100);
+        }
+        
+        function handleAnalysis(data) {
+            frameCount++;
+            
+            const status = data.state;
+            const gaze = data.details?.gaze || 'CENTER';
+            const confusion = data.details?.confusion_score || 0;
+            const faces = data.details?.faces || 0;
+            
+            if (status === 'FOCUSED') {
+                focusCount++;
+            }
+            
+            updateStatus(status, getStatusMessage(status));
+            updateMetrics(gaze, confusion, faces);
+            updateConfusionGauge(confusion);
+            updateSessionTimer();
+            
+            const focusPercentage = frameCount > 0 ? Math.round((focusCount / frameCount) * 100) : 0;
+            document.getElementById('focusPercentage').textContent = `${focusPercentage}% focused`;
+            document.getElementById('frameCount').textContent = `${frameCount} frames analyzed`;
+        }
+        
+        function updateStatus(status, message) {
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            
+            statusText.textContent = message;
+            
+            statusDot.className = 'status-dot';
+            switch(status) {
+                case 'FOCUSED':
+                    statusDot.classList.add('focused');
+                    break;
+                case 'CONFUSED':
+                    statusDot.classList.add('confused');
+                    break;
+                case 'NEUTRAL':
+                    statusDot.classList.add('neutral');
+                    break;
+                case 'EXCITED':
+                    statusDot.classList.add('excited');
+                    break;
+                case 'PROCTOR_ALERT':
+                    statusDot.classList.add('alert');
+                    break;
+                default:
+                    statusDot.classList.add('neutral');
+            }
+        }
+        
+        function updateMetrics(gaze, confusion, faces) {
+            document.getElementById('gazeDirection').textContent = gaze;
+            document.getElementById('faceDetection').textContent = faces > 0 ? 'Detected' : 'Not Detected';
+            
+            const gazeBar = document.getElementById('gazeBar');
+            const faceBar = document.getElementById('faceBar');
+            
+            if (gaze === 'CENTER') {
+                gazeBar.style.width = '50%';
+                gazeBar.style.background = '#27ae60';
+            } else if (gaze === 'LEFT' || gaze === 'RIGHT') {
+                gazeBar.style.width = '100%';
+                gazeBar.style.background = '#e74c3c';
+            } else {
+                gazeBar.style.width = '25%';
+                gazeBar.style.background = '#f39c12';
+            }
+            
+            faceBar.style.width = faces > 0 ? '100%' : '0%';
+            faceBar.style.background = faces > 0 ? '#27ae60' : '#e74c3c';
+        }
+        
+        function updateConfusionGauge(confusion) {
+            const ctx = document.getElementById('confusionGauge').getContext('2d');
+            
+            if (confusionChart) {
+                confusionChart.destroy();
+            }
+            
+            const confusionText = document.getElementById('confusionText');
+            let level = 'Low';
+            let color = '#27ae60';
+            
+            if (confusion > 0.7) {
+                level = 'High';
+                color = '#e74c3c';
+            } else if (confusion > 0.4) {
+                level = 'Medium';
+                color = '#f39c12';
+            }
+            
+            confusionText.textContent = level;
+            confusionText.style.color = color;
+            
+            confusionChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [confusion * 100, 100 - (confusion * 100)],
+                        backgroundColor: [color, '#ecf0f1'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    cutout: '80%',
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    }
+                }
+            });
+        }
+        
+        function updateConnectionStatus(connected) {
+            const statusEl = document.getElementById('connectionStatus');
+            statusEl.textContent = connected ? 'Connected' : 'Disconnected';
+            statusEl.className = 'connection-status ' + (connected ? 'connected' : '');
+        }
+        
+        function updateSessionTimer() {
+            if (!sessionStartTime) return;
+            
+            const elapsed = Math.floor((new Date() - sessionStartTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            
+            document.getElementById('sessionTime').textContent = 
+                `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        function getStatusMessage(status) {
+            const messages = {
+                'FOCUSED': 'You are focused and engaged',
+                'CONFUSED': 'You appear confused',
+                'NEUTRAL': 'You are neutral',
+                'EXCITED': 'You appear excited!',
+                'PROCTOR_ALERT': 'Please look at the screen',
+                'UNKNOWN': 'Ready to start session'
+            };
+            return messages[status] || status.replace('_', ' ');
+        }
+        
+        window.addEventListener('beforeunload', () => {
+            if (ws) ws.close();
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+            }
+        });
+        
+        updateConfusionGauge(0.1);
+    </script>
+</body>
+</html>

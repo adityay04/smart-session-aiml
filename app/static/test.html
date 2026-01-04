@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <h2>Test Page</h2>
+    <button onclick="testAPI()">Test API</button>
+    <button onclick="testWebSocket()">Test WebSocket</button>
+    <div id="result"></div>
+    
+    <script>
+        async function testAPI() {
+            const result = document.getElementById('result');
+            try {
+                const response = await fetch('/');
+                const data = await response.json();
+                result.innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+            } catch (error) {
+                result.innerHTML = `Error: ${error}`;
+            }
+        }
+        
+        function testWebSocket() {
+            const result = document.getElementById('result');
+            const ws = new WebSocket('ws://localhost:8000/ws/student/test123');
+            
+            ws.onopen = () => {
+                result.innerHTML = 'WebSocket connected!';
+                ws.close();
+            };
+            
+            ws.onerror = (error) => {
+                result.innerHTML = `WebSocket error: ${error}`;
+            };
+        }
+    </script>
+</body>
+</html>
